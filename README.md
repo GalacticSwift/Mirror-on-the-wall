@@ -1,1 +1,2 @@
-# Mirror-on-the-wall
+# JOHNNY IS A CUCK
+

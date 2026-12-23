@@ -135,6 +135,14 @@ test('shove stuns the nearest unseen killer and uses the normal channel and reli
   assert.equal(second.stats.stunned, 1);
 });
 
+test('shove picks the nearest killer whichever order they are listed in', () => {
+  const { state, actor, first, second, ability } = shoveSetup();
+  [first.z, second.z] = [second.z, first.z];
+  cast(state, actor);
+  assert.equal(first.stunUntil, state.time + ability.stun);
+  assert.equal(second.stunUntil, 0);
+});
+
 test('shove ignores closer killers outside the cone or zone, and can hit at maximum range', () => {
   for (const cause of ['angle', 'zone']) {
     const { state, actor, first, second, ability } = shoveSetup();

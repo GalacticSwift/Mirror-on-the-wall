@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { CONFIG } from '../js/config.js';
 import { cellAt, cellCentre, distance, forward, isOpen, lineOfSight } from '../js/sim/geometry.js';
 import { inBase } from '../js/sim/map.js';
-import { createState, killers, livingSurvivors } from '../js/sim/state.js';
+import { createState, killers, livingSurvivors, stun } from '../js/sim/state.js';
 import * as powers from '../js/sim/killers.js';
+import { warningFor } from '../js/sim/senses.js';
 
 function setup(cls, phase = 'match', seed = 42) {
   const partner = cls === 'butcher' ? 'doppelganger' : 'butcher';
@@ -247,6 +248,52 @@ test('each survivor alerts the owner once per channel, including switching and r
   assert.deepEqual(state.events, []);
 });
 
+function traits(state, killer) {
+  const { speedFactor, damageFor, attackCooldownFor, sightRange, hearingRange, handlingFactor, showsOutline } = powers;
+  const factors = { speedFactor, damageFor, attackCooldownFor, sightRange, hearingRange, handlingFactor, showsOutline };
+  return Object.fromEntries(Object.entries(factors).map(([name, read]) => [name, read(state, killer)]));
+}
+
+// Parts with no change here act on an ability or on the warnings, tested with those.
+const PART_CHANGES = {
+  phantom: {
+    shroud: () => ({ showsOutline: true }),
+    feet: part => ({ speedFactor: part.speed }),
+    eyes: part => ({ sightRange: CONFIG.killer.sight * part.sight }),
+  },
+  butcher: {
+    arm: part => ({ damageFor: CONFIG.killers.butcher.damage * part.damage }),
+    heart: () => ({}),
+    legs: part => ({ speedFactor: part.speed }),
+  },
+  banshee: {
+    tongue: () => ({}),
+    ears: () => ({ hearingRange: 0 }),
+    hands: part => ({ handlingFactor: part.handling }),
+  },
+  doppelganger: {
+    face: () => ({}),
+    skin: () => ({}),
+    legs: part => ({ speedFactor: part.speed }),
+  },
+};
+
+test('each part alone changes only the trait the design names, and only for its owner', () => {
+  for (const [cls, parts] of Object.entries(PART_CHANGES)) {
+    const configured = CONFIG.killers[cls].parts;
+    assert.deepEqual(Object.keys(parts), Object.keys(configured));
+    for (const [type, change] of Object.entries(parts)) {
+      const { state, killer, other } = setup(cls);
+      const before = traits(state, killer);
+      const partner = traits(state, other);
+      destroy(state, killer, type);
+      assert.deepEqual(traits(state, killer), { ...before, ...change(configured[type]) }, cls + ' ' + type);
+      assert.deepEqual(traits(state, other), partner, cls + ' ' + type);
+      assert.ok(powers.partIntact(state, other, type));
+    }
+  }
+});
+
 test('Shroud shows the Phantom, Feet slow it, Eyes reduce sight', () => {
   const { state, killer, other } = setup('phantom');
   const { feet, eyes } = CONFIG.killers.phantom.parts;
@@ -349,6 +396,17 @@ test('a sealed base rejects dash landings until the seal expires', () => {
   assert.ok(inBase(state.map, killer.x, killer.z));
 });
 
+test('a dash at a sealed base stops on the threshold, the farthest floor still outside', () => {
+  const { state, killer } = setup('phantom');
+  const { doors, rooms, baseRoomId } = state.map;
+  const base = rooms.find(r => r.id === baseRoomId);
+  const door = doors.find(d => d.z === base.z0 - CONFIG.cell / 2 && d.x > base.x0 && d.x < base.x1);
+  Object.assign(killer, { x: door.x, z: base.z0 - 2 * CONFIG.cell, yaw: Math.PI });
+  state.baseSealedUntil = state.time + CONFIG.step;
+  use(state, killer);
+  assert.ok(killer.z < base.z0 && killer.z > base.z0 - 1e-5);
+});
+
 test('Banshee screams through walls only at active survivors in range and in the same zone', () => {
   const { state, killer, survivors: [near, edge, outside, absent] } = setup('banshee');
   const { ability, parts } = CONFIG.killers.banshee;
@@ -445,9 +503,8 @@ test('Skin stops suppressing warnings without ending disguise, Legs slow, Face a
   assert.equal(powers.speedFactor(state, killer), parts.legs.speed);
   destroy(state, killer, 'face');
   assert.equal(killer.disguiseUntil, until);
-  killer.stunUntil = state.time + CONFIG.step;
-  assert.equal(powers.isDisguised(state, killer), false);
-  step(state);
+  state.time = until - CONFIG.step;
+  powers.update(state, CONFIG.step);
   assert.ok(powers.isDisguised(state, killer));
   state.time = until;
   assert.equal(powers.isDisguised(state, killer), false);
@@ -456,6 +513,23 @@ test('Skin stops suppressing warnings without ending disguise, Legs slow, Face a
   state.time = killer.abilityReadyAt;
   use(state, killer);
   assert.equal(killer.disguiseUntil, state.time + ability.duration * parts.face.abilityDuration);
+});
+
+test('disguise silences the real warnings until Skin is destroyed or the disguise ends', () => {
+  for (const end of ['skin', 'stun', 'hook']) {
+    const { state, killer, other, survivors: [listener] } = setup('doppelganger');
+    other.zone = 'maze:door';
+    Object.assign(listener, { x: killer.x + CONFIG.cell, z: killer.z });
+    assert.equal(warningFor(state, listener).killerId, killer.id);
+    use(state, killer);
+    assert.equal(warningFor(state, listener).killerId, null);
+    if (end === 'skin') destroy(state, killer, 'skin');
+    else if (end === 'stun') stun(state, killer, CONFIG.survivors.vigilante.ability.stun, listener.id);
+    else powers.endDisguise(state, killer);
+    assert.equal(warningFor(state, listener).killerId, killer.id);
+    step(state);
+    assert.equal(warningFor(state, listener).killerId, killer.id);
+  }
 });
 
 test('a new attack breaks disguise via the combat hook or the next update, an old cooldown does not', () => {
@@ -475,6 +549,24 @@ test('a new attack breaks disguise via the combat hook or the next update, an ol
   assert.equal(powers.isDisguised(state, killer), false);
   assert.equal(killer.disguiseAs, null);
   assert.ok(killer.disguiseUntil <= state.time);
+});
+
+test('a stun ends disguise at once and for good, a stun that fails does not', () => {
+  const { state, killer, survivors: [source] } = setup('doppelganger');
+  const seconds = CONFIG.survivors.vigilante.ability.stun;
+  use(state, killer);
+  killer.stunImmuneUntil = state.time + CONFIG.step;
+  assert.equal(stun(state, killer, seconds, source.id), false);
+  powers.update(state, CONFIG.step);
+  assert.ok(powers.isDisguised(state, killer));
+  step(state);
+  assert.equal(stun(state, killer, seconds, source.id), true);
+  assert.equal(powers.isDisguised(state, killer), false);
+  powers.update(state, CONFIG.step);
+  state.time = killer.stunUntil;
+  powers.update(state, CONFIG.step);
+  assert.equal(powers.isDisguised(state, killer), false);
+  assert.equal(killer.disguiseAs, null);
 });
 
 test('the book immediately cancels frenzy and disguise without refunding cooldowns', () => {

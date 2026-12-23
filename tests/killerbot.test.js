@@ -544,12 +544,23 @@ test('the Banshee screams once she has lost everyone, not during a chase', () =>
 });
 
 test('a Banshee who gives up a long, cold chase carries on', () => {
-  const m = chaseWith('banshee', 10, 14);
-  m.state.rng.chance = () => false; // she would scream before the chase runs out
-  const noHits = () => { m.k0.attackReadyAt = Infinity; };
-  run(m, 18, noHits);
+  const m = match({ ids: ['k0'], killers: ['banshee', 'phantom'], seed: 2 }); // beside a Phantom she hunts
+  const ends = hallway(m.state, 10, 14);
+  put(m.k0, ends[0], angleTo(...ends));
+  put(m.s[0], ends[1]);
+  run(m, 1.5);
   banish(m.state, m.s[0]);
-  assert.doesNotThrow(() => run(m, 12, noHits));
+  const lead = m.shared.known.s0;
+  m.state.rng.chance = () => false; // or she might scream before giving up
+  let goals = '';
+  // Word of someone who is always at the far end of the hallway, but never fresh.
+  assert.doesNotThrow(() => run(m, 28, () => {
+    m.shared.known.s0 = lead;
+    if (distance(m.k0, ends[1]) < 5) ends.reverse();
+    Object.assign(lead, ends[1], { at: m.state.time - 6 });
+    goals += m.shared.targets.k0 ? 'h' : '-';
+  }));
+  assert.match(goals, /h{600}-/);
 });
 
 test('they speak now and then, but only when someone is about to hear it', () => {

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mirror on the Wall</title>
+<meta name="claude:search" content="Mirror on the Wall is a first-person 2v4 asymmetrical horror game in a dark mansion. Four survivors guard a relic from two killers who can only be seen in mirrors. Play either side against bots: place mirrors, do tasks, set traps, hide body parts, and solve puzzles to escape purgatory. Similar in genre to Dead by Daylight.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
+<link rel="stylesheet" href="./css/style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+
+<div id="hud" hidden>
+  <div id="markers"></div>
+  <div id="crosshair"></div>
+  <div id="status">
+    <div id="clock">10:00</div>
+    <div id="phase"></div>
+    <div class="meter" id="great"><span>Great Mirror</span><i><b></b></i><em>100%</em></div>
+    <div id="relic"></div>
+  </div>
+  <div id="roster"></div>
+  <div id="messages" aria-live="polite"></div>
+  <div id="banner"></div>
+  <div id="speech"></div>
+  <div id="prompt"><div id="prompt-text"></div><div id="prompt-bar"><b></b></div></div>
+  <div id="self">
+    <div id="ability"></div>
+    <div class="meter" id="health"><span>Health</span><i><b></b></i><em></em></div>
+    <div class="meter" id="stamina"><span>Breath</span><i><b></b></i></div>
+  </div>
+  <div id="slots"></div>
+  <div id="wallet"></div>
+</div>
+
+<div id="map" class="sheet" hidden><canvas></canvas><p id="map-key"></p></div>
+
+<section id="shop" class="panel" hidden>
+  <header><h2>The sideboard</h2><strong id="shop-money"></strong><button class="plain" data-close>Close (B)</button></header>
+  <div id="shop-items"></div>
+  <p id="shop-note"></p>
+</section>
+
+<section id="puzzle" class="panel" hidden>
+  <header><h2 id="puzzle-title"></h2><strong id="puzzle-time"></strong><button class="plain" data-close>Step back (E)</button></header>
+  <p id="puzzle-help"></p>
+  <div id="puzzle-body"></div>
+  <p id="puzzle-note" aria-live="polite"></p>
+</section>
+
+<main id="menu">
+  <div class="menu-card">
+    <h1>Mirror on the Wall</h1>
+    <p class="lede">Four people guard a relic in a dark house. Two killers want it. You can only see them in the glass.</p>
+    <fieldset id="sides"><legend>Play as</legend></fieldset>
+    <fieldset id="classes"><legend id="classes-legend">Survivor</legend></fieldset>
+    <div id="class-detail"></div>
+    <fieldset id="lengths"><legend>Match length</legend></fieldset>
+    <button id="play">Enter the house</button>
+    <p class="fine">Keyboard and mouse, sound on. Contains sudden noises and screen effects.
+      <label><input type="checkbox" id="calm"> Reduce flashing</label></p>
+  </div>
+</main>
+
+<section id="pause" class="panel" hidden>
+  <header><h2>Paused</h2></header>
+  <div class="row"><button id="resume">Resume</button><button class="plain" id="quit">Leave match</button></div>
+  <label class="slider">Mouse speed <input type="range" id="sens" min="0.4" max="2.5" step="0.1" value="1"></label>
+  <label class="slider">Volume <input type="range" id="volume" min="0" max="1" step="0.05" value="0.8"></label>
+  <dl id="controls"></dl>
+</section>
+
+<section id="results" class="panel" hidden>
+  <h2 id="result-title"></h2>
+  <p id="result-reason"></p>
+  <div id="result-table"></div>
+  <div class="row"><button id="again">Play again</button><button class="plain" id="to-menu">Change side</button></div>
+</section>
+
+<div id="loading">Lighting the candles…</div>
+<noscript>This game needs JavaScript.</noscript>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

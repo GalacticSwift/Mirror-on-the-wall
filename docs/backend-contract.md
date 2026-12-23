@@ -59,7 +59,7 @@ Actor = {
   attackReadyAt, abilityReadyAt, abilityUntil,
   speakUntil, speakReadyAt,
   channel,                         // null or {kind, id, label, progress, duration} (seconds)
-  stats: { ... },                  // counters for the results screen, free-form numbers
+  stats,                           // counters for the results screen, see below
 
   // survivors
   stamina, money, items: {[itemKey]: count}, bought: {[itemKey]: count}, selected: itemKey|null,
@@ -73,6 +73,8 @@ Actor = {
   mazeReturn: null | {x, z, yaw},
 }
 ```
+
+`stats` for survivors: `{tasks, earned, mirrors, cleansed, parts, stuns, downs}` (mirrors placed, parts destroyed, killers stunned, times downed). For killers: `{hits, downs, sabotages, stunned}`.
 
 `Command`, one per actor per step. Every field is optional, and a missing command means "stand still".
 
@@ -91,7 +93,7 @@ Command = {
 }
 ```
 
-`Event = {type, x?, z?, zone?, actorId?, targetId?, ...}`. Types: `hit`, `down`, `revive`, `death`, `stun`, `swing`, `itemUsed` (`item`), `itemFailed` (`item`, `reason`), `bought` (`item`), `buyFailed` (`item`, `reason`), `mirrorPlaced` (`mirrorId`), `mirrorCursed`, `mirrorCleansed`, `greatSabotaged`, `greatRepaired`, `passageUsed` (`fromId`, `toId`), `partPlaced`, `partAttacked` (`partId`, `ownerId`, when a channel on it starts), `partDestroyed` (`partId`, `ownerId`, `part`), `bookRead`, `bookReturned`, `taskDone` (`taskId`, `pay`), `trapPlaced`, `trapSprung`, `fakeDoorPlaced`, `mazeEntered`, `mazeEscaped`, `relicLifted`, `relicDropped`, `relicReturned`, `relicDelivered`, `ability` (`ability` = class key), `speak`, `puzzleSolved` (`index`), `puzzleWrong` (`index`), `phase` (`phase`), `over`.
+`Event = {type, x?, z?, zone?, actorId?, targetId?, ...}`. `actorId` is who did it, `targetId` is who it happened to. So for `hit` and `down` the actor is the killer and the target the survivor; for `stun`, `trapSprung` and `mazeEntered` the actor is the survivor responsible and the target the killer; for `revive`, `death` and `mazeEscaped` the actor is the one it happened to. `taskDone` carries `helpers`, every survivor who was paid. Include `x`, `z` and `zone` whenever the event happens somewhere. Types: `hit`, `down`, `revive`, `death`, `stun`, `swing`, `itemUsed` (`item`), `itemFailed` (`item`, `reason`), `bought` (`item`), `buyFailed` (`item`, `reason`), `mirrorPlaced` (`mirrorId`), `mirrorCursed`, `mirrorCleansed`, `greatSabotaged`, `greatRepaired`, `passageUsed` (`fromId`, `toId`), `partPlaced`, `partAttacked` (`partId`, `ownerId`, when a channel on it starts), `partDestroyed` (`partId`, `ownerId`, `part`), `bookRead`, `bookReturned`, `taskDone` (`taskId`, `pay`), `trapPlaced`, `trapSprung`, `fakeDoorPlaced`, `mazeEntered`, `mazeEscaped`, `relicLifted`, `relicDropped`, `relicReturned`, `relicDelivered`, `ability` (`ability` = class key), `speak`, `puzzleSolved` (`index`), `puzzleWrong` (`index`), `phase` (`phase`), `over`.
 
 ## Modules
 
@@ -182,7 +184,7 @@ Interaction = {
 
 **`relic.js`**: lifting, carrying, dropping, returning, delivering. `dropRelic(state, killer)`.
 
-**`purgatory.js`**: `sendToPurgatory(state, survivor)`, `applyPuzzle(state, survivor, {index, action})`. `update` handles the deadline, bots and revival.
+**`purgatory.js`** (no `interactions`: the front end opens puzzles itself and sends `puzzle` commands, which only count within `pedestalReach` of that pedestal): `sendToPurgatory(state, survivor)`, `applyPuzzle(state, survivor, {index, action})`. `update` handles the deadline, bots and revival.
 
 **`combat.js`**: `attack(state, killer)`, `damage(state, survivor, amount, killerId)`.
 

@@ -543,6 +543,15 @@ test('the Banshee screams once she has lost everyone, not during a chase', () =>
   assert.equal(run(n, 6, () => { n.s[0].hp = 100; return happened(n.state, 'ability'); }), Infinity);
 });
 
+test('a Banshee who gives up a long, cold chase carries on', () => {
+  const m = chaseWith('banshee', 10, 14);
+  m.state.rng.chance = () => false; // she would scream before the chase runs out
+  const noHits = () => { m.k0.attackReadyAt = Infinity; };
+  run(m, 18, noHits);
+  banish(m.state, m.s[0]);
+  assert.doesNotThrow(() => run(m, 12, noHits));
+});
+
 test('they speak now and then, but only when someone is about to hear it', () => {
   const m = match({ seed: 2 });
   assert.equal(run(m, 40, () => happened(m.state, 'speak')), Infinity);

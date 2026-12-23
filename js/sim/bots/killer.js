@@ -869,7 +869,7 @@ const ABILITY = {
     const { state, me, goal, shared } = b;
     if (Object.values(shared.known).some(l => state.time - l.at < TRAIL)) return false;
     if (inLair(state.map, me.x, me.z)) return false;
-    return (goal.kind === 'hunt' || state.time - shared.leadAt > 8) && state.rng.chance(0.1);
+    return (goal?.kind === 'hunt' || state.time - shared.leadAt > 8) && state.rng.chance(0.1);
   },
   doppelganger(b) {
     const lead = quarry(b);

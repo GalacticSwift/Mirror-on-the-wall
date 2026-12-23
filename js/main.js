@@ -65,7 +65,7 @@ const menu = {
     this.scene.fog = new THREE.FogExp2(0x050507, 0.05);
     this.scene.background = new THREE.Color(0x050507);
     const zone = buildZone({ id: 'mansion', kind: 'mansion', grid: map.grid }, map, roomAt);
-    this.scene.add(zone.group, new THREE.HemisphereLight(0x6f7f94, 0x1c1613, 0.55));
+    this.scene.add(zone.group, new THREE.HemisphereLight(0x8c98ac, 0x40352e, 1.1));
     const g = map.greatMirror;
     this.front = { x: -Math.sin(g.yaw), z: -Math.cos(g.yaw) };
     this.side = { x: Math.cos(g.yaw), z: -Math.sin(g.yaw) };

@@ -248,3 +248,16 @@ export function glowTexture() {
   g.fillRect(0, 0, 64, 64);
   return finish(c, false);
 }
+
+/** Light falloff stored as brightness, for blend modes that ignore transparency. */
+export function falloffTexture() {
+  const size = 128, [c, g] = canvas(size, size);
+  const image = g.createImageData(size, size);
+  for (let i = 0; i < size * size; i++) {
+    const x = (i % size + 0.5) / size * 2 - 1, y = (Math.floor(i / size) + 0.5) / size * 2 - 1;
+    const v = Math.max(0, 1 - Math.hypot(x, y)) ** 2 * 255;
+    image.data.set([v, v, v, 255], i * 4);
+  }
+  g.putImageData(image, 0, 0);
+  return new THREE.CanvasTexture(c);
+}

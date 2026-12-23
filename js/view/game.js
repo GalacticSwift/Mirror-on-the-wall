@@ -82,11 +82,11 @@ export class Game {
 
   buildLights() {
     const killer = this.me.side === 'killer';
-    this.ambient = new THREE.HemisphereLight(killer ? 0x8a5a5a : 0x6f7f94, killer ? 0x241010 : 0x1c1613, killer ? 1.15 : 0.62);
+    this.ambient = new THREE.HemisphereLight(killer ? 0xa87a78 : 0x8c98ac, killer ? 0x4a2c2a : 0x40352e, killer ? 2.4 : 1.2);
     this.lantern = new THREE.PointLight(killer ? 0xff8a70 : 0xffc58a, killer ? 7 : 13, killer ? 12 : 11, 1.7);
     this.scene.add(this.ambient, this.lantern);
     this.candles = Array.from({ length: 6 }, () => {
-      const l = new THREE.PointLight(0xffa04c, 0, 11, 1.8);
+      const l = new THREE.PointLight(0xffa04c, 0, 11, 1.6);
       this.scene.add(l);
       return l;
     });
@@ -570,8 +570,8 @@ export class Game {
     this.lantern.position.set(c.position.x, c.position.y - 0.25, c.position.z);
     this.lantern.translateX(0);
     this.lantern.color.set(purgatory ? 0x9fbcff : killer ? 0xff8a70 : 0xffc58a);
-    this.lantern.intensity = (killer ? 7 : 12) * (1 + Math.sin(t * 13) * 0.025 + Math.sin(t * 7.3) * 0.03);
-    this.scene.fog.density = killer ? 1.05 / sightRange(this.state, who) : purgatory ? 0.045 : 0.062;
+    this.lantern.intensity = (killer ? 9 : 15) * (1 + Math.sin(t * 13) * 0.025 + Math.sin(t * 7.3) * 0.03);
+    this.scene.fog.density = killer ? 1.05 / sightRange(this.state, who) : purgatory ? 0.04 : 0.05;
     this.scene.fog.color.set(purgatory ? 0x0b1018 : killer ? 0x0c0405 : 0x050507);
     this.scene.background.copy(this.scene.fog.color);
     const near = this.zones.get(who.zone).sconces

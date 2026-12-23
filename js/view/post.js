@@ -20,7 +20,7 @@ export class Post {
       ghost: { value: 0 }, // 1 in purgatory or while spectating
       fade: { value: 1 },
       calm: { value: 0 }, // 1 = reduced flashing
-      exposure: { value: 1.25 },
+      exposure: { value: 2.3 },
     };
     const mat = new THREE.ShaderMaterial({
       uniforms: this.uniforms,
@@ -38,10 +38,8 @@ export class Post {
           f = f * f * (3.0 - 2.0 * f);
           return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
         }
-        vec3 tone(vec3 x) { // filmic curve
-          x *= exposure;
-          return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
-        }
+        // Soft shoulder, no toe: the house is dim, and shadows must stay readable.
+        vec3 tone(vec3 x) { return 1.0 - exp(-x * exposure); }
 
         void main() {
           vec2 p = (vUv - 0.5) * vec2(aspect, 1.0) / max(aspect, 1.0) * 2.0;
@@ -84,11 +82,12 @@ export class Post {
           c *= 1.0 - edge * (0.35 + 0.35 * pulse * strength) * distort;
           c = mix(c, vec3(0.32, 0.015, 0.02), smoothstep(0.35, 1.25, r) * clamp(hurt, 0.0, 1.0) * 0.8);
 
-          float grain = hash(vUv * 913.0 + fract(time) * 71.0) - 0.5;
-          c += grain * (0.028 + 0.30 * voice * strength * (0.4 + 0.6 * smoothstep(0.2, 1.1, r)));
           c += vec3(0.30, 0.0, 0.01) * voice * strength * smoothstep(0.25, 1.2, r) * (0.6 + 0.4 * sin(time * mix(13.0, 4.0, calm)));
           gl_FragColor = vec4(c * fade, 1.0);
           #include <colorspace_fragment>
+          // Grain goes on last, in display space, or it swamps the shadows.
+          float grain = hash(vUv * 913.0 + fract(time) * 71.0) - 0.5;
+          gl_FragColor.rgb += grain * (0.022 + 0.34 * voice * strength * (0.4 + 0.6 * smoothstep(0.2, 1.1, r)));
         }`,
     });
     this.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));

@@ -41,6 +41,8 @@ const TAUNTS = {
   doppelganger: ['i wore you yesterday', 'which one of you is me', 'smile for me'],
 };
 
+const SHORT = { shard: 'Shard', standing: 'Mirror', salt: 'Salt', dagger: 'Dagger', trap: 'Trap', fakeDoor: 'Fake door', medkit: 'Medkit', glue: 'Glue' };
+
 export class Hud {
   constructor() {
     this.markers = new Map();
@@ -147,7 +149,7 @@ export class Hud {
     let html;
     if (me.side === 'survivor') {
       html = CONFIG.itemOrder.map((k, i) => {
-        const n = me.items[k] || 0, name = CONFIG.items[k].name.replace(/^(Mirror|Silver|Snare|Standing) /, '');
+        const n = me.items[k] || 0, name = SHORT[k];
         return `<div class="slot ${n ? '' : 'empty'} ${me.selected === k && n ? 'on' : ''}" data-name="${CONFIG.items[k].name}"><kbd>${i + 1}</kbd>${n ? `<strong>${n}</strong>` : ''}<span>${name}</span></div>`;
       }).join('');
     } else {

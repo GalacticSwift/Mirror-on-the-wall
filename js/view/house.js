@@ -235,6 +235,43 @@ function sconce() {
   return g;
 }
 
+// Candlelight as a cheap decal: it brightens whatever is already painted beneath it, so every
+// candle in the house can light its wall and floor while only a few are true lights.
+let washMat = null;
+function washes(sconces, tint) {
+  washMat ??= new THREE.MeshBasicMaterial({
+    map: tex.falloffTexture(), fog: false, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
+    blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor,
+  });
+  const mat = washMat.clone();
+  mat.color.copy(tint);
+  const pos = [], uv = [], index = [];
+  const quad = (points, uvs) => {
+    const n = pos.length / 3;
+    for (const q of points) pos.push(...q);
+    for (const q of uvs) uv.push(...q);
+    index.push(n, n + 1, n + 2, n, n + 2, n + 3);
+  };
+  for (const k of sconces) {
+    // Along the wall (a), out from it (o). The wash stops where the wall does.
+    const a = { x: Math.cos(k.rotation), z: -Math.sin(k.rotation) }, o = { x: Math.sin(k.rotation), z: Math.cos(k.rotation) };
+    const l = -k.left, r = k.right, reach = 2.6;
+    const wall = (d, y) => [k.wx + a.x * d + o.x * 0.012, y, k.wz + a.z * d + o.z * 0.012];
+    const u = (d) => 0.5 + d / (reach * 2);
+    const v0 = 0.5 - 2.25 / 5, v1 = 0.5 + (WALL_HEIGHT - 2.25) / 5;
+    quad([wall(l, 0), wall(r, 0), wall(r, WALL_HEIGHT), wall(l, WALL_HEIGHT)], [[u(l), v0], [u(r), v0], [u(r), v1], [u(l), v1]]);
+    const floor = (d, f) => [k.wx + a.x * d + o.x * f, 0.012, k.wz + a.z * d + o.z * f];
+    quad([floor(l, 2.6), floor(r, 2.6), floor(r, 0), floor(l, 0)], [[u(l), 1], [u(r), 1], [u(r), 0.55], [u(l), 0.55]]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(index);
+  const m = new THREE.Mesh(g, mat);
+  m.renderOrder = 1;
+  return m;
+}
+
 const cellHash = (cx, cz, k) => {
   let h = Math.imul(cx + 1, 374761393) ^ Math.imul(cz + 1, 668265263) ^ Math.imul(k + 7, 2147483647);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -295,7 +332,13 @@ export function buildZone(zone, map, roomAt) {
       m.rotation.y = rotation;
       group.add(m);
       lit.push({ x, z });
-      sconces.push({ x: x - c.s.dx * 0.3, y: 2.3, z: z - c.s.dz * 0.3, flame: m.userData.flame });
+      // How far this stretch of wall runs to either side of the candle.
+      const ax = Math.round(Math.cos(rotation)), az = Math.round(-Math.sin(rotation));
+      const runs = (d) => at(c.cx + ax * d, c.cz + az * d) !== 1 && at(c.cx + ax * d + c.s.dx, c.cz + az * d + c.s.dz) === 1;
+      sconces.push({
+        x: x - c.s.dx * 0.3, y: 2.3, z: z - c.s.dz * 0.3, flame: m.userData.flame,
+        wx: x, wz: z, rotation, left: runs(-1) ? 2.6 : 1, right: runs(1) ? 2.6 : 1,
+      });
     } else if (mansion && c.style.wall !== 'stone' && hung.every((l) => Math.hypot(l.x - x, l.z - z) > 6)
       && lit.every((l) => Math.hypot(l.x - x, l.z - z) > 1.5)) {
       const key = `portrait${hung.length % 6}`;
@@ -311,6 +354,9 @@ export function buildZone(zone, map, roomAt) {
       hung.push({ x, z });
     }
   }
+
+  const tint = mansion ? [9, 5, 2] : zone.kind === 'maze' ? [6, 3, 9] : [3, 5, 9];
+  group.add(washes(sconces, new THREE.Color().setRGB(...tint, THREE.LinearSRGBColorSpace)));
 
   if (mansion) {
     for (const d of map.doors) {

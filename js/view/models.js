@@ -209,9 +209,10 @@ export function relicModel() {
   const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.2), new THREE.MeshLambertMaterial({ color: 0xffe3a0, emissive: 0xb8791f }));
   gem.scale.y = 1.4;
   put(gem, 0, 1.3, 0, g);
-  const f = flame(1.2, 0xffb84a);
+  const f = flame(1, 0xffb84a);
+  f.scale.set(1.1, 1.1, 1);
   f.position.y = 1.3;
-  f.material.opacity = 0.55;
+  f.material.opacity = 0.35;
   g.add(f);
   g.userData = { gem };
   return g;

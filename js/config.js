@@ -9,18 +9,18 @@ export const CONFIG = {
     lengthsMinutes: [5, 10, 30],
     defaultMinutes: 10,
     placementPlayerKiller: 60, // longest placement phase when a person plays a killer
-    placementPlayerSurvivor: 15, // briefing when no person plays a killer
+    placementPlayerSurvivor: 17, // briefing when no person plays a killer
   },
 
   survivor: {
     radius: 0.35,
     hp: 100,
-    walk: 3.0,
+    walk: 3.3,
     sprint: 5.3,
-    staminaMax: 5, // seconds of sprinting
-    staminaRegen: 0.5, // stamina seconds regained per second when not sprinting
-    hitBoost: 1.3, // speed multiplier just after being hit
-    hitBoostTime: 1.2,
+    staminaMax: 7, // seconds of sprinting
+    staminaRegen: 0.7, // stamina seconds regained per second when not sprinting
+    hitBoost: 1.5, // speed multiplier just after being hit
+    hitBoostTime: 2,
     interactReach: 2.4,
   },
 
@@ -30,7 +30,7 @@ export const CONFIG = {
     attackCone: 70, // full angle
     attackCooldown: 1.4,
     attackSlow: 0.4, // speed multiplier just after landing a hit
-    attackSlowTime: 1.0,
+    attackSlowTime: 2,
     stunImmunity: 3, // after a stun ends
     sight: 18,
     sightCone: 120,
@@ -44,7 +44,7 @@ export const CONFIG = {
 
   killers: {
     phantom: {
-      name: 'Phantom', speed: 4.9, damage: 34,
+      name: 'Phantom', speed: 4.4, damage: 26,
       ability: { name: 'Phase dash', cooldown: 18, distance: 8 },
       parts: {
         shroud: { name: 'Shroud', effect: 'A faint outline shows without mirrors' },
@@ -53,7 +53,7 @@ export const CONFIG = {
       },
     },
     butcher: {
-      name: 'Butcher', speed: 4.5, damage: 50,
+      name: 'Butcher', speed: 4, damage: 38,
       ability: { name: 'Frenzy', cooldown: 30, duration: 5, speed: 1.35, attackCooldown: 0.5 },
       parts: {
         arm: { name: 'Arm', effect: 'Damage -35%', damage: 0.65 },
@@ -62,7 +62,7 @@ export const CONFIG = {
       },
     },
     banshee: {
-      name: 'Banshee', speed: 4.6, damage: 34,
+      name: 'Banshee', speed: 4.3, damage: 26,
       ability: { name: 'Scream', cooldown: 28, range: 15, reveal: 4, blur: 3 },
       parts: {
         tongue: { name: 'Tongue', effect: 'Scream range halved', abilityRange: 0.5 },
@@ -71,7 +71,7 @@ export const CONFIG = {
       },
     },
     doppelganger: {
-      name: 'Doppelganger', speed: 4.6, damage: 40,
+      name: 'Doppelganger', speed: 4.1, damage: 30,
       ability: { name: 'Disguise', cooldown: 30, duration: 10 },
       parts: {
         face: { name: 'Face', effect: 'Disguise lasts half as long', abilityDuration: 0.5 },
@@ -111,7 +111,7 @@ export const CONFIG = {
     sabotage: 2.5,
     cleanse: 3,
     greatSabotage: 4,
-    greatSabotageLoss: 8,
+    greatSabotageLoss: 5,
     greatSabotageCooldown: 30, // per killer
   },
 
@@ -123,11 +123,11 @@ export const CONFIG = {
   },
 
   relic: {
-    liftAtFull: 20, // Great Mirror at 100%
-    liftAtZero: 3, // Great Mirror at 0%
+    liftAtFull: 30, // Great Mirror at 100%
+    liftAtZero: 10, // Great Mirror at 0%
     liftDropped: 1.5,
     returnTime: 2,
-    carrySpeed: 0.75,
+    carrySpeed: 0.55,
     deliverRange: 2,
     baseSpeedAtFull: 0.5, // killer speed multiplier in the base at 100%, rising to 1 at 0%
   },
@@ -171,6 +171,6 @@ export const CONFIG = {
     reviveHp: 60,
     wrongPenalty: 15, // seconds lost for a wrong answer
     pedestalReach: 3,
-    bot: { solveMin: 30, solveMax: 70, slipChance: 0.15, slipTime: 60 },
+    bot: { solveMin: 20, solveMax: 45, slipChance: 0.15, slipTime: 30 },
   },
 };

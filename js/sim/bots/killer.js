@@ -429,7 +429,7 @@ function relicIdea(b) {
   const empty = baseLooksEmpty(b);
   if (weak && (empty || !solo)) return { ...goal, score: 68 - away * 0.1 };
   const checked = state.time - b.shared.baseCheckedAt < 10;
-  if (empty && (isThief(b) || solo) && (checked || inBase(map, me.x, me.z))) return { ...goal, score: 53 };
+  if (empty && (isThief(b) || solo) && (checked || inBase(map, me.x, me.z))) return { ...goal, score: 47 };
   return null;
 }
 
@@ -740,8 +740,8 @@ function sabotage(b) {
 function lift(b) {
   const { state, me, shared } = b;
   const { relic, map } = state;
-  // Look over the room before turning a back on it.
-  if (relic.where === 'home' && state.time - shared.baseCheckedAt > 25 && inBase(map, me.x, me.z)) {
+  // Look over the room before turning a back on it, but not with the lift under way.
+  if (!me.channel && relic.where === 'home' && state.time - shared.baseCheckedAt > 25 && inBase(map, me.x, me.z)) {
     const c = glance(b);
     if (c) return c;
     shared.baseCheckedAt = state.time;

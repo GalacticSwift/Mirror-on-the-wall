@@ -305,18 +305,24 @@ test('with two survivors known the killers go for one each, unless one is in rea
 
 // ---- the Great Mirror and the relic ----
 
+/** Seconds for this many killers to wear the Great Mirror right down, then lift the relic and carry it out. */
+function heistTime(thieves) {
+  const { greatSabotageLoss, greatSabotageCooldown } = CONFIG.mirror;
+  return Math.ceil(100 / greatSabotageLoss) * greatSabotageCooldown / thieves + CONFIG.relic.liftAtZero + 30;
+}
+
 test('the thief wears the Great Mirror down, then leaves with an unguarded relic', () => {
   for (const pair of PAIRS) {
     const m = match({ killers: pair, seed: 6 });
     const thief = Object.keys(m.shared.leanings).find(id => m.shared.leanings[id] === 'thief');
     let sabotaged = Infinity;
-    const took = run(m, 200, commands => {
+    const took = run(m, heistTime(2), commands => {
       if (happened(m.state, 'greatSabotaged', { actorId: thief })) sabotaged = Math.min(sabotaged, m.state.time);
       const carrier = killers(m.state).find(k => k.carryingRelic);
       if (carrier && commands[carrier.id]) assert.ok(!commands[carrier.id].action && !commands[carrier.id].ability);
       return m.state.phase === 'over';
     });
-    assert.ok(took < 200, `${pair}: relic never delivered`);
+    assert.ok(took < heistTime(2), `${pair}: relic never delivered`);
     assert.equal(m.state.result.reason, 'relic');
     assert.ok(sabotaged < m.state.time);
   }
@@ -355,7 +361,7 @@ test('a dropped relic is snatched up', () => {
 
 test('beside a person who is out hunting, the bot steals from an empty base', () => {
   const m = match({ player: { side: 'killer', cls: 'phantom' }, seed: 2 });
-  assert.ok(run(m, 240, () => m.state.phase === 'over') < 240);
+  assert.ok(run(m, heistTime(1), () => m.state.phase === 'over') < heistTime(1));
   assert.equal(m.state.result.reason, 'relic');
 });
 

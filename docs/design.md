@@ -7,7 +7,7 @@ This prototype leaves out the exorcist system, so there is no possession and no 
 ## Match flow
 
 1. **Menu:** side, class, length (5, 10 or 30 minutes).
-2. **Placement phase**, with the match clock stopped. Killers walk the empty mansion and place their three body parts anywhere except the base. The phase ends when time runs out, or as soon as a human killer has placed all three and says they are ready. Anything still unplaced, including a bot partner's parts, is then placed at random. If no person plays a killer, the survivors get a 15 s briefing instead. Survivors cannot leave the base in this phase and killers cannot enter it. Survivors may already shop and take mirrors.
+2. **Placement phase**, with the match clock stopped. Killers walk the empty mansion and place their three body parts anywhere except the base. The phase ends when time runs out, or as soon as a human killer has placed all three and says they are ready. Anything still unplaced, including a bot partner's parts, is then placed at random. If no person plays a killer, the survivors get a 17 s briefing instead. Survivors cannot leave the base in this phase and killers cannot enter it. Survivors may already shop and take mirrors.
 3. **Match:** the clock runs.
 4. **Results.**
 
@@ -16,10 +16,10 @@ This prototype leaves out the exorcist system, so there is no possession and no 
 ## Mirrors
 
 - **The Great Mirror** stands in the base and starts at 100% strength. It is the source of every other mirror: a shard costs 4%, a standing mirror 10%. Neither can be taken if the strength left is lower than its cost.
-- Its strength protects the base. At 100%, killers in the base move at half speed and need 20 s to lift the relic. Both fade in a straight line to no slowdown and 3 s at 0%. Mirror glue repairs 15%, up to 100%.
+- Its strength protects the base. At 100%, killers in the base move at half speed and need 30 s to lift the relic. Both fade in a straight line to no slowdown and 10 s at 0%. Mirror glue repairs 15%, up to 100%.
 - **Placed mirrors** show killers in real reflections and feed the survivors' map: a killer in front of an uncursed mirror appears as a red dot. Shards reach 8 m, standing mirrors 12 m, the Great Mirror 14 m.
 - **Passages:** two standing mirrors that face each other in a clear line, up to 30 m apart and within 20° of straight on, become a passage. Killers can step from one to the other, once every 10 s. Cursed mirrors still work as passages.
-- **Sabotage:** a killer can curse a placed mirror. It looks normal but no longer shows killers or feeds the map until a survivor cleanses it. Sabotaging the Great Mirror costs it 8%, once every 30 s per killer.
+- **Sabotage:** a killer can curse a placed mirror. It looks normal but no longer shows killers or feeds the map until a survivor cleanses it. Sabotaging the Great Mirror costs it 5%, once every 30 s per killer.
 
 ## Warnings
 
@@ -76,7 +76,7 @@ It lies on one of several lecterns. Reading takes 12 s and being hit interrupts 
 
 ## The relic
 
-It rests in the base. A killer lifts it (3 to 20 s, see above), then carries it at 75% speed to the altar in the lair. A carrier cannot attack or use abilities. Stunning the carrier drops it. A dropped relic can be picked up by a killer in 1.5 s or returned by a survivor in 2 s.
+It rests in the base. A killer lifts it (10 to 30 s, see above), then carries it at 55% speed to the altar in the lair. A carrier cannot attack or use abilities. Stunning the carrier drops it. A dropped relic can be picked up by a killer in 1.5 s or returned by a survivor in 2 s.
 
 ## Voices
 

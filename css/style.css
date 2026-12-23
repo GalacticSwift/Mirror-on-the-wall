@@ -215,3 +215,6 @@ tr.me td:first-child { color: var(--accent); font-weight: 700; }
   .slot { width: 40px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Out of the house: nothing carried is of use. */
+#hud.away :is(#self, #slots, #wallet) { display: none; }

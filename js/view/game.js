@@ -82,7 +82,7 @@ export class Game {
 
   buildLights() {
     const killer = this.me.side === 'killer';
-    this.ambient = new THREE.HemisphereLight(killer ? 0xa87a78 : 0x8c98ac, killer ? 0x4a2c2a : 0x40352e, killer ? 2.4 : 1.2);
+    this.ambient = new THREE.HemisphereLight(killer ? 0xa87a78 : 0x8c98ac, killer ? 0x4a2c2a : 0x40352e, killer ? 2.4 : 1.5);
     this.lantern = new THREE.PointLight(killer ? 0xff8a70 : 0xffc58a, killer ? 7 : 13, killer ? 12 : 11, 1.7);
     this.scene.add(this.ambient, this.lantern);
     this.candles = Array.from({ length: 6 }, () => {
@@ -551,7 +551,17 @@ export class Game {
     if (key !== this.handKey) {
       this.handKey = key;
       this.hand.clear();
-      if (key) this.hand.add(models.setLayer(key.startsWith('claw') ? models.clawModel(who.cls) : models.heldModel(key), LAYER.HAND));
+      if (key) {
+        const held = models.setLayer(key.startsWith('claw') ? models.clawModel(who.cls) : models.heldModel(key), LAYER.HAND);
+        // Held this close, the lantern would bleach it.
+        held.traverse((o) => {
+          if (!o.material?.isMeshLambertMaterial) return;
+          o.material = o.material.clone();
+          o.material.color.multiplyScalar(0.07);
+        });
+        held.scale.setScalar(key === 'trap' ? 0.3 : 0.72);
+        this.hand.add(held);
+      }
     }
     this.kick = Math.max(0, this.kick - dt * 3.2);
     const c = this.camera, k = Math.sin(this.kick * Math.PI);
@@ -635,6 +645,7 @@ export class Game {
   overlay(who, killerView) {
     const { state: s, me, hud } = this;
     const preview = this.preview();
+    document.getElementById('hud').classList.toggle('away', me.status !== 'alive');
     hud.update(s, me, who, { prompt: this.promptFor(preview), banner: this.banner(who) });
     hud.pins(this.pins(who, killerView));
     if (this.mapOpen) this.map.draw(s, who);
@@ -711,6 +722,7 @@ export class Game {
 
   banner(who) {
     const { state: s, me } = this;
+    if (this.puzzleUi.open) return '';
     if (s.phase === 'over') return s.result.winner === me.side ? 'It is over. You won.' : 'It is over.';
     if (me.status === 'dead') return `Following the ${CONFIG.survivors[who.cls]?.name || ''}<small>You died for good. Click to switch.</small>`;
     if (me.status === 'purgatory') {

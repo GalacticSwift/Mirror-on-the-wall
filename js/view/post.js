@@ -47,11 +47,11 @@ export class Post {
           float strength = 1.0 - 0.55 * calm;
 
           // The clear area in the middle shrinks as the killer gets closer.
-          float inner = mix(1.05, 0.42, distort);
-          float edge = smoothstep(inner, inner + 0.5, r) * step(0.001, distort);
+          float inner = mix(1.0, 0.3, pow(distort, 0.7));
+          float edge = smoothstep(inner, inner + 0.55, r) * smoothstep(0.0, 0.12, distort);
           vec2 swirl = vec2(noise(p * 5.0 + vec2(0.0, time * 0.9)), noise(p * 5.0 + vec2(7.3, -time * 0.8))) - 0.5;
           swirl += (vec2(noise(p * 14.0 + time * 2.2), noise(p * 14.0 - time * 2.0)) - 0.5) * 0.4;
-          vec2 uv = vUv + swirl * edge * (0.035 + 0.12 * distort) * strength;
+          vec2 uv = vUv + swirl * edge * (0.07 + 0.15 * distort) * strength;
           uv -= p * edge * 0.05 * distort * (0.6 + 0.8 * pulse * strength);
 
           // Speech tears the picture sideways in bands.
@@ -59,7 +59,7 @@ export class Post {
           uv.x += band * voice * strength * (hash(vec2(floor(vUv.y * 26.0), floor(time * 16.0))) - 0.5) * 0.09;
           uv = clamp(uv, 0.001, 0.999);
 
-          float split = (0.004 + 0.016 * distort) * edge + 0.006 * voice * strength;
+          float split = (0.008 + 0.018 * distort) * edge + 0.006 * voice * strength;
           vec2 dir = normalize(p + 0.0001) * split;
           vec3 c = vec3(texture2D(tScene, uv + dir).r, texture2D(tScene, uv).g, texture2D(tScene, uv - dir).b);
 
@@ -79,10 +79,12 @@ export class Post {
 
           // Dark, breathing edges.
           c *= 1.0 - smoothstep(0.55, 1.5, r) * 0.55;
-          c *= 1.0 - edge * (0.35 + 0.35 * pulse * strength) * distort;
+          // Colour drains and darkness creeps in with every heartbeat.
+          c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))) * vec3(1.15, 0.85, 0.85), edge * 0.6);
+          c *= 1.0 - edge * (0.25 + 0.35 * distort + 0.3 * pulse * strength);
           c = mix(c, vec3(0.32, 0.015, 0.02), smoothstep(0.35, 1.25, r) * clamp(hurt, 0.0, 1.0) * 0.8);
 
-          c += vec3(0.30, 0.0, 0.01) * voice * strength * smoothstep(0.25, 1.2, r) * (0.6 + 0.4 * sin(time * mix(13.0, 4.0, calm)));
+          c += vec3(0.085, 0.0, 0.004) * voice * strength * smoothstep(0.25, 1.2, r) * (0.6 + 0.4 * sin(time * mix(13.0, 4.0, calm)));
           gl_FragColor = vec4(c * fade, 1.0);
           #include <colorspace_fragment>
           // Grain goes on last, in display space, or it swamps the shadows.

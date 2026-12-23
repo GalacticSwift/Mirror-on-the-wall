@@ -384,7 +384,8 @@ test('dash never enters an isolated pocket and refuses when no landing exceeds o
 
 test('a sealed base rejects dash landings until the seal expires', () => {
   const { state, killer } = setup('phantom');
-  const from = { x: state.map.relicHome.x, z: 41, yaw: Math.PI };
+  const { rooms, baseRoomId, relicHome } = state.map;
+  const from = { x: relicHome.x, z: rooms.find(r => r.id === baseRoomId).z0 - 3.5 * CONFIG.cell, yaw: Math.PI };
   Object.assign(killer, from);
   state.baseSealedUntil = state.time + CONFIG.survivors.warden.ability.duration;
   use(state, killer);
@@ -410,7 +411,7 @@ test('a dash at a sealed base stops on the threshold, the farthest floor still o
 test('Banshee screams through walls only at active survivors in range and in the same zone', () => {
   const { state, killer, survivors: [near, edge, outside, absent] } = setup('banshee');
   const { ability, parts } = CONFIG.killers.banshee;
-  Object.assign(killer, { x: 21, z: 9 });
+  Object.assign(killer, { x: 39, z: 9 });
   Object.assign(near, { x: killer.x, z: killer.z + ability.range * parts.tongue.abilityRange });
   Object.assign(edge, { x: killer.x - ability.range, z: killer.z });
   Object.assign(outside, { x: killer.x + ability.range + 0.1, z: killer.z });

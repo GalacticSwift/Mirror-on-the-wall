@@ -261,3 +261,30 @@ export function falloffTexture() {
   g.putImageData(image, 0, 0);
   return new THREE.CanvasTexture(c);
 }
+
+/** Floor-to-ceiling bookcase, one cell wide. */
+export function bookcaseTexture() {
+  const w = 256, h = 460, [c, g] = canvas(w, h), rnd = noise(77);
+  g.fillStyle = '#1c110b';
+  g.fillRect(0, 0, w, h);
+  const spines = ['#5a2323', '#23413a', '#2a3550', '#5b4622', '#3d2a45', '#4a4038', '#6b5a3c'];
+  const shelves = 8, sh = h / shelves;
+  for (let s = 0; s < shelves; s++) {
+    for (let x = 12; x < w - 14;) {
+      const bw = 7 + rnd() * 11, bh = sh * (0.58 + rnd() * 0.24);
+      if (rnd() > 0.08) {
+        g.fillStyle = spines[Math.floor(rnd() * spines.length)];
+        g.fillRect(x, (s + 1) * sh - bh - 6, bw - 1.5, bh);
+        g.fillStyle = 'rgba(230,200,140,.35)';
+        g.fillRect(x + 1, (s + 1) * sh - bh * 0.75 - 6, bw - 3.5, 2);
+      }
+      x += bw;
+    }
+    g.fillStyle = '#3a2416';
+    g.fillRect(0, (s + 1) * sh - 6, w, 6);
+  }
+  g.fillStyle = '#3a2416';
+  g.fillRect(0, 0, 9, h);
+  g.fillRect(w - 9, 0, 9, h);
+  return finish(c);
+}

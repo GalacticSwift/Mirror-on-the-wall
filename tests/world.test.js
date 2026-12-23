@@ -157,7 +157,8 @@ test('a long step only runs for the remaining stamina, then walks', () => {
 test('trying to sprint through a solid wall does not spend stamina', () => {
   const state = playing();
   const [s] = state.actors;
-  Object.assign(s, state.map.relicHome, { yaw: Math.PI });
+  const { greatMirror } = state.map;
+  Object.assign(s, { x: greatMirror.x, z: greatMirror.z - CONFIG.cell, yaw: Math.PI });
   const towardWall = { s0: { moveZ: 1, sprint: true } };
   step(state, towardWall, 1);
   const remaining = s.stamina;
@@ -209,8 +210,8 @@ test('wall slides respect placement and seals, and a trapped killer may walk out
   const [k] = killers(state);
   const inside = a => inBase(state.map, a.x, a.z);
   // Enter the north doorway diagonally against its west jamb from both sides.
-  Object.assign(k, { x: 34.5, z: 45.5, yaw: Math.PI });
-  Object.assign(s, { x: 34.5, z: 46.5, yaw: 0 });
+  Object.assign(k, { x: 34.5, z: 41.5, yaw: Math.PI });
+  Object.assign(s, { x: 34.5, z: 42.5, yaw: 0 });
   const commands = { k0: { moveX: 1, moveZ: 1 }, s0: { moveX: -0.5, moveZ: 1 } };
   assert.equal(positionAllowed(state, k, s.x, s.z), false);
   assert.equal(positionAllowed(state, s, k.x, k.z), false);
@@ -218,13 +219,13 @@ test('wall slides respect placement and seals, and a trapped killer may walk out
     step(state, commands);
     assert.ok(!inside(k) && inside(s));
   }
-  assert.ok(k.z > 45.5 && s.z < 46.5);
+  assert.ok(k.z > 41.5 && s.z < 42.5);
   state.phase = 'match';
   state.baseSealedUntil = state.time + CONFIG.survivors.warden.ability.duration;
   assert.equal(positionAllowed(state, k, s.x, s.z), false);
   step(state, commands, 1);
   assert.ok(!inside(k) && !inside(s));
-  Object.assign(k, { x: 35, z: 46.5, yaw: 0 });
+  Object.assign(k, { x: 35, z: 42.5, yaw: 0 });
   assert.equal(positionAllowed(state, k, k.x, k.z + 1), true);
   step(state, { k0: { moveZ: 1 } }, 1);
   assert.ok(!inside(k));

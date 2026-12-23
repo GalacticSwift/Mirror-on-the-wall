@@ -20,9 +20,9 @@ const SOUTH = Math.PI;
 const EAST = -Math.PI / 2;
 const WEST = Math.PI / 2;
 
-// A straight, empty stretch of corridor four metres wide, with a wall to the south at z = 18.
-const CORRIDOR = cellCentre(14, 8);
-const WALL_Z = 18;
+// A straight, empty stretch of the long gallery, with a wall to the south at z = 20.
+const CORRIDOR = cellCentre(15, 9);
+const WALL_Z = 20;
 
 function setup(cls = 'seer', phase = 'match') {
   const state = createState({ seed: 7, killers: ['phantom', 'butcher'] });
@@ -480,7 +480,7 @@ test('traps stay off walls, furniture, the plinth and the doorways of the lair',
       : { x: d.x, z: d.z - items.trap.placeDistance, yaw: SOUTH });
     assert.equal(itemPose(state, actor, 'trap').valid, !lair, d.id);
   }
-  assert.equal(lairDoors, 3);
+  assert.equal(lairDoors, 4);
   const prop = cellCentre(props[0].cx, props[0].cz);
   for (const spot of [prop, cellCentre(0, 0), { x: CORRIDOR.x, z: WALL_Z }, { x: -5, z: 3 }]) {
     const pose = trapAt(state, actor, spot.x, spot.z);
@@ -696,16 +696,16 @@ test('a fake door needs a wall within reach, free of furniture, other fake doors
 
   const spot = { x, z: WALL_Z, yaw: 0 };
   state.fakeDoors = [{ id: 'fakeA', ...spot, ownerId: actor.id, used: false }];
-  assert.equal(stand(x + 0.6, 17, SOUTH).valid, false);
-  assert.equal(stand(x + 2, 17, SOUTH).valid, true);
+  assert.equal(stand(x + 0.6, WALL_Z - 1, SOUTH).valid, false);
+  assert.equal(stand(x + 2, WALL_Z - 1, SOUTH).valid, true);
   state.fakeDoors[0].used = true;
-  assert.equal(stand(x + 0.6, 17, SOUTH).valid, true);
+  assert.equal(stand(x + 0.6, WALL_Z - 1, SOUTH).valid, true);
 
-  const { cx, cz } = cellAt(grid, x, 17);
+  const { cx, cz } = cellAt(grid, x, WALL_Z - 1);
   grid.cells[cz * grid.cols + cx] = 2;
   assert.equal(stand(x, WALL_Z - 2.5, SOUTH).valid, false);
 
-  const pose = stand(greatMirror.x, 58, SOUTH);
+  const pose = stand(greatMirror.x, greatMirror.z - 2, SOUTH);
   assert.equal(pose.valid, false);
   assert.match(pose.reason, /mirror/i);
 });

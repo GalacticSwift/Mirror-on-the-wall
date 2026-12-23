@@ -53,7 +53,7 @@ test('the fixed, self-contained mansion is independent per match', () => {
   assert.ok(rooms.length >= 12 && rooms.length <= 14);
   assert.equal(map.baseRoomId, 'base');
   assert.equal(map.lairRoomId, 'lair');
-  for (const id of ['library', 'chapel', 'kitchen', 'ballroom', 'nursery']) {
+  for (const id of ['library', 'chapel', 'kitchen', 'hall', 'gallery', 'nursery']) {
     assert.ok(rooms.some(r => r.id === id));
   }
   for (const r of rooms) {
@@ -116,30 +116,46 @@ test('furniture leaves no single-exit floor cells and the base has uninterrupted
   }
 });
 
-test('corridors form a connected network at least two cells wide, with long and broken sight lines', () => {
-  const corridors = new Set(floor);
-  for (const i of floor) if (roomFor(i % cols, Math.floor(i / cols))) corridors.delete(i);
-  for (const { cx, cz } of doors) corridors.delete(index(cx, cz));
-  assert.equal(flood([...corridors][0], corridors).size, corridors.size);
-  for (const i of corridors) {
-    const wide = [-1, 1].some(dx => [-cols, cols].some(dz =>
-      corridors.has(i + dx) && corridors.has(i + dz) && corridors.has(i + dx + dz)));
-    assert.ok(wide, `pinch at ${i % cols},${Math.floor(i / cols)}`);
+function walk(from, to, blocked = new Set()) {
+  const start = cellAt(grid, from.x, from.z), end = cellAt(grid, to.x, to.z);
+  const seen = new Map([[index(start.cx, start.cz), 0]]);
+  for (const [i, steps] of seen) {
+    if (i === index(end.cx, end.cz)) return steps;
+    for (const j of [i - 1, i + 1, i - cols, i + cols]) {
+      if (floor.has(j) && !blocked.has(j) && !seen.has(j)) seen.set(j, steps + 1);
+    }
   }
-  // Block the full width of each north-south hall in turn, without shortcuts through rooms.
-  for (const cx of [1, 10, 27, 38]) {
-    const detour = new Set(corridors);
-    assert.ok(detour.delete(index(cx, 14)));
-    assert.ok(detour.delete(index(cx + 1, 14)));
-    assert.equal(flood(index(cx, 13), detour).size, detour.size);
-  }
-  const span = CONFIG.passage.maxDistance;
-  for (const [cx, cz, dx, dz] of [[10, 7, span, 0], [11, 7, 0, span], [12, 20, span, 0]]) {
-    const { x, z } = cellCentre(cx, cz);
-    assert.ok(lineOfSight(grid, x, z, x + dx, z + dz));
-  }
-  const a = cellCentre(1, 9);
-  assert.ok(!lineOfSight(grid, a.x, a.z, a.x + span, a.z));
+  return Infinity;
+}
+
+const cellsWhere = (keep) => new Set([...floor].filter(i => keep(i % cols, Math.floor(i / cols))));
+
+test('three separate routes join the crypt and the relic, and none is hopelessly long', () => {
+  const hall = rooms.find(r => r.id === 'hall');
+  const [x0, x1] = [hall.x0 / cell, hall.x1 / cell];
+  const middle = (cx, cz) => cx >= x0 && cx < x1 && cz >= hall.z0 / cell && cz < hall.z1 / cell;
+  const direct = walk(map.altar, map.relicHome);
+  const west = walk(map.altar, map.relicHome, cellsWhere((cx, cz) => middle(cx, cz) || cx >= x1));
+  const east = walk(map.altar, map.relicHome, cellsWhere((cx, cz) => middle(cx, cz) || cx < x0 - 1));
+  assert.ok(direct < west && direct < east);
+  assert.ok(west < direct * 1.8 && east < direct * 1.8);
+});
+
+test('rooms open into each other instead of only onto corridors', () => {
+  const joined = doors.filter(({ cx, cz, axis }) => {
+    const [dx, dz] = axis === 'x' ? [1, 0] : [0, 1];
+    return roomFor(cx - dx, cz - dz) && roomFor(cx + dx, cz + dz);
+  });
+  assert.ok(joined.length >= doors.length / 2, `${joined.length} of ${doors.length}`);
+});
+
+test('the long gallery is long enough for a mirror passage, and the servants’ passage is tight', () => {
+  const gallery = rooms.find(r => r.id === 'gallery');
+  const z = (gallery.z0 + gallery.z1) / 2, x = gallery.x0 + cell / 2;
+  assert.ok(lineOfSight(grid, x, z, x + CONFIG.passage.maxDistance, z));
+  const corridors = [...floor].filter(i => !roomFor(i % cols, Math.floor(i / cols)));
+  const tight = corridors.filter(i => [1, cols].every(d => !floor.has(i - d) || !floor.has(i + d)));
+  assert.ok(tight.length > 0);
 });
 
 test('all starts, objectives and lecterns occupy distinct reachable floor cells', () => {
@@ -199,7 +215,7 @@ test('furniture has a one-to-one prop and stays out of the corridors', () => {
   for (const [i, value] of grid.cells.entries()) if (value === 2) furniture.add(i);
   assert.ok(furniture.size > rooms.length);
   for (const { kind, cx, cz, yaw } of map.props) {
-    assert.ok(['table', 'bed', 'crate', 'bath', 'stove', 'pew', 'desk'].includes(kind));
+    assert.ok(['table', 'bed', 'crate', 'bath', 'stove', 'pew', 'desk', 'plant', 'piano', 'statue'].includes(kind));
     assert.ok(Number.isFinite(yaw));
     assert.ok(roomFor(cx, cz));
     assert.ok(furniture.delete(index(cx, cz)));

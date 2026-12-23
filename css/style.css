@@ -202,12 +202,13 @@ tr.me td:first-child { color: var(--accent); font-weight: 700; }
 .clues { margin: 0 0 16px; padding-left: 20px; }
 .clues li { margin: 3px 0; }
 
+/* Too narrow for health and items side by side. */
+@media (max-width: 1240px) { #self { bottom: 104px; } }
 @media (max-width: 900px) {
   .slot { width: 56px; font-size: 0; height: 52px; }
   .slot strong { font-size: 17px; }
   .slot.gone, .slot.whole { width: 84px; font-size: 13px; }
   .slot.on::after { content: attr(data-name); position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); font-size: 15px; white-space: nowrap; }
-  #slots { bottom: 104px; }
   #self { width: 200px; }
 }
 @media (max-width: 600px) {

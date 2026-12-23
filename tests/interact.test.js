@@ -33,8 +33,8 @@ test('reach, facing, walls, zone, phase and stuns restrict interactions', () => 
   state.time = killer.stunUntil;
   killer.zone = 'maze:door';
   assert.equal(currentInteraction(state, killer), null);
-  Object.assign(killer, { zone: 'mansion', x: 34.5, z: 45, yaw: Math.PI * 3 / 4 });
-  Object.assign(state.relic, { where: 'dropped', x: 33, z: 46.5 });
+  Object.assign(killer, { zone: 'mansion', x: 34.5, z: 41, yaw: Math.PI * 3 / 4 });
+  Object.assign(state.relic, { where: 'dropped', x: 33, z: 42.5 });
   assert.equal(currentInteraction(state, killer), null);
 });
 
@@ -145,9 +145,9 @@ test('an owner is alerted once per new attempt to destroy a part', t => {
 
 test('a seal starting mid-hold stops a passage into the base, and a root also prevents travel', t => {
   const { state, killer } = setup();
-  Object.assign(killer, { x: 35, z: 43, yaw: Math.PI });
-  const from = { id: 'a', x: 35, z: 43, yaw: Math.PI, kind: 'standing', cursed: true, ownerId: 's0' };
-  const to = { ...from, id: 'b', z: 49, yaw: 0 };
+  Object.assign(killer, { x: 35, z: 39, yaw: Math.PI });
+  const from = { id: 'a', x: 35, z: 39, yaw: Math.PI, kind: 'standing', cursed: true, ownerId: 's0' };
+  const to = { ...from, id: 'b', z: 45, yaw: 0 };
   state.mirrors.push(from, to);
   state.passages.push({ a: from.id, b: to.id });
   const passage = {

@@ -24,6 +24,8 @@ const FLOORS = {
   blue: () => tex.carpetTexture({ base: '#1d2a3c', trim: '#7c8aa0', seed: 26 }),
 };
 const STYLES = [
+  [/^hall /, { wall: 'oxblood', floor: 'tiles', height: 6.4 }],
+  [/gallery/, { wall: 'plum', floor: 'red' }],
   [/base|sanct|hall of mirrors/, { wall: 'prussian', floor: 'blue' }],
   [/lair|crypt|cellar/, { wall: 'stone', floor: 'flags' }],
   [/library|study/, { wall: 'bottle', floor: 'planks' }],
@@ -32,11 +34,12 @@ const STYLES = [
   [/bath|wash/, { wall: 'ash', floor: 'tiles' }],
   [/ball|music|theatre/, { wall: 'ochre', floor: 'planks' }],
   [/dining|parlou?r|trophy/, { wall: 'oxblood', floor: 'planks' }],
-  [/nursery|bed|gallery/, { wall: 'plum', floor: 'dark' }],
+  [/nursery|bed/, { wall: 'plum', floor: 'dark' }],
   [/conserv|observ/, { wall: 'bottle', floor: 'flags' }],
 ];
 const FALLBACK = ['oxblood', 'bottle', 'prussian', 'ochre', 'plum'];
 const CORRIDOR = { wall: 'oxblood', floor: 'red' };
+const PASSAGE = { wall: 'ash', floor: 'planks' }; // back ways too narrow for two abreast
 
 function styleFor(room) {
   if (!room) return CORRIDOR;
@@ -52,7 +55,7 @@ function material(kind, name) {
   const key = `${kind}:${name}`;
   if (!cache.has(key)) {
     let map;
-    if (kind === 'wall') map = name === 'stone' ? tex.stoneWallTexture({ base: '#57535a', seed: 31 })
+    if (kind === 'wall') map = name === 'books' ? tex.bookcaseTexture() : name === 'stone' ? tex.stoneWallTexture({ base: '#57535a', seed: 31 })
       : name === 'bone' ? tex.stoneWallTexture({ base: '#6a6f78', seed: 32 }) : tex.wallTexture(PAPERS[name]);
     else if (kind === 'floor') map = FLOORS[name]();
     else map = tex.ceilingTexture({ base: name === 'plaster' ? '#3a332d' : '#232226', seed: 41 });
@@ -67,6 +70,10 @@ const brass = new THREE.MeshLambertMaterial({ color: 0x8d6f3c });
 const linen = new THREE.MeshLambertMaterial({ color: 0x9a9184 });
 const iron = new THREE.MeshLambertMaterial({ color: 0x2a2b2f });
 const porcelain = new THREE.MeshLambertMaterial({ color: 0xa9a8a2 });
+const marble = new THREE.MeshLambertMaterial({ color: 0x9b999c, emissive: 0x17140f, side: THREE.DoubleSide });
+const clay = new THREE.MeshLambertMaterial({ color: 0x4a2f22 });
+const ebony = new THREE.MeshLambertMaterial({ color: 0x14100f });
+const frond = new THREE.MeshLambertMaterial({ color: 0x3f4a2c });
 const voidBlack = new THREE.MeshBasicMaterial({ color: 0x000000 });
 
 export function box(w, h, d, mat, x = 0, y = 0, z = 0) {
@@ -205,6 +212,55 @@ const PROPS = {
     g.add(box(1.8, 0.7, 0.08, wood, 0, 0.75, -0.18));
     for (const x of [-0.86, 0.86]) g.add(box(0.08, 1.0, 0.6, woodDark, x, 0.5, 0.05));
   },
+  plant: (g) => {
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.36, 0.55, 14), clay);
+    pot.position.y = 0.28;
+    g.add(pot, box(0.09, 0.9, 0.09, woodDark, 0, 0.95, 0));
+    // Drooping fronds: each is a rising blade and a falling one, fanned round the stem.
+    for (let i = 0; i < 11; i++) {
+      const arm = new THREE.Group();
+      const reach = 0.42 + (i % 3) * 0.1;
+      const rise = box(0.17, 0.02, reach, frond, 0, reach * 0.22, reach / 2);
+      rise.rotation.x = -0.45;
+      const fall = box(0.12, 0.02, reach, frond, 0, reach * 0.18, reach * 1.35);
+      fall.rotation.x = 0.7;
+      arm.add(rise, fall);
+      arm.position.y = 1.15 + (i % 4) * 0.12;
+      arm.rotation.y = i * 2.4;
+      g.add(arm);
+    }
+  },
+  piano: (g) => {
+    g.add(box(1.8, 1.15, 0.6, ebony, 0, 0.6, -0.35));
+    g.add(box(1.8, 0.12, 0.4, ebony, 0, 0.78, 0.15));
+    g.add(box(1.6, 0.03, 0.26, porcelain, 0, 0.855, 0.16));
+    for (const x of [-0.8, 0.8]) g.add(box(0.12, 0.72, 0.12, ebony, x, 0.36, 0.26));
+    g.add(box(0.9, 0.08, 0.36, wood, 0, 0.5, 0.75));
+    for (const x of [-0.38, 0.38]) g.add(box(0.07, 0.46, 0.3, woodDark, x, 0.23, 0.75));
+  },
+  statue: (g) => {
+    g.add(box(1.3, 0.9, 1.3, marble, 0, 0.45, 0));
+    g.add(box(1.45, 0.1, 1.45, marble, 0, 0.93, 0));
+    const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.52, 1.7, 14), marble);
+    robe.position.y = 1.8;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), marble);
+    head.position.set(0, 2.86, 0.06);
+    const veil = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.75, 14, 1, true), marble);
+    veil.position.set(0, 2.84, -0.04);
+    g.add(robe, head, veil);
+    for (const x of [-0.26, 0.26]) {
+      const arm = box(0.13, 0.75, 0.13, marble, x, 2.2, 0.24);
+      arm.rotation.x = -0.9;
+      g.add(arm);
+    }
+    // Votive candles, so the figure can be made out from across the hall.
+    for (const x of [-0.55, 0.55]) for (const z of [-0.55, 0.55]) {
+      g.add(box(0.09, 0.2, 0.09, linen, x, 1.08, z));
+      const f = flame(0.26);
+      f.position.set(x, 1.27, z);
+      g.add(f);
+    }
+  },
 };
 
 export function propModel(kind) {
@@ -278,6 +334,17 @@ const cellHash = (cx, cz, k) => {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
 
+const heightAt = (map, roomAt, cx, cz) => styleFor(roomAt(map, (cx + 0.5) * CELL, (cz + 0.5) * CELL)).height || WALL_HEIGHT;
+
+// No two-by-two patch of floor includes this cell.
+const isNarrow = (at, cx, cz) => [-1, 1].every((dx) => [-1, 1].every((dz) =>
+  at(cx + dx, cz) === 1 || at(cx, cz + dz) === 1 || at(cx + dx, cz + dz) === 1));
+
+function standsFree(map, cx, cz, roomId) {
+  const r = map.rooms.find((q) => q.id === roomId), x = cx * CELL, z = cz * CELL;
+  return !!r && x > r.x0 && x + CELL < r.x1 && z > r.z0 && z + CELL < r.z1;
+}
+
 /**
  * @returns {{group: THREE.Group, sconces: {x, y, z, flame}[], doors: THREE.Group[]}}
  */
@@ -298,17 +365,25 @@ export function buildZone(zone, map, roomAt) {
     for (let cx = 0; cx < grid.cols; cx++) {
       if (at(cx, cz) === 1) continue;
       const door = doorCells.get(`${cx},${cz}`);
-      const style = mansion ? styleFor(roomAt(map, (cx + 0.5) * CELL, (cz + 0.5) * CELL)) : pocket;
+      let style = mansion ? styleFor(roomAt(map, (cx + 0.5) * CELL, (cz + 0.5) * CELL)) : pocket;
+      if (style === CORRIDOR && isNarrow(at, cx, cz)) style = PASSAGE;
       const wallMat = material('wall', style.wall);
+      const top = style.height || WALL_HEIGHT;
       flatQuad(quads, material('floor', style.floor), cx, cz, 0, true);
-      flatQuad(quads, material('ceiling', mansion ? 'plaster' : 'stone'), cx, cz, door ? DOOR_HEIGHT + 0.2 : WALL_HEIGHT, false);
+      flatQuad(quads, material('ceiling', mansion ? 'plaster' : 'stone'), cx, cz, door ? DOOR_HEIGHT + 0.2 : top, false);
       for (const s of SIDES) {
         const nx = cx + s.dx, nz = cz + s.dz;
         if (at(nx, nz) === 1) {
-          wallQuad(quads, wallMat, cx, cz, s, 0, WALL_HEIGHT);
-          if (!door) candidates.push({ cx, cz, s, style });
+          // A wall standing free inside the library is a bookcase.
+          const books = mansion && standsFree(map, nx, nz, 'library');
+          wallQuad(quads, books ? material('wall', 'books') : wallMat, cx, cz, s, 0, WALL_HEIGHT);
+          if (top > WALL_HEIGHT) wallQuad(quads, wallMat, cx, cz, s, WALL_HEIGHT, top);
+          if (!door && !books) candidates.push({ cx, cz, s, style });
         } else if (!door && doorCells.has(`${nx},${nz}`)) {
           wallQuad(quads, wallMat, cx, cz, s, DOOR_HEIGHT + 0.2, WALL_HEIGHT);
+          if (top > WALL_HEIGHT) wallQuad(quads, wallMat, cx, cz, s, WALL_HEIGHT, top);
+        } else if (mansion && !door && heightAt(map, roomAt, nx, nz) < top) {
+          wallQuad(quads, wallMat, cx, cz, s, WALL_HEIGHT, top);
         }
       }
     }

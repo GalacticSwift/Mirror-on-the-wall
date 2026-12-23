@@ -64,8 +64,8 @@ test('a swing never reaches through walls, across zones or into purgatory', () =
   state.time = killer.attackReadyAt;
   b.status = 'alive';
   // The line to the target cuts the corner of the wall next to a base door.
-  Object.assign(killer, { x: 34.5, z: 45, yaw: Math.PI * 3 / 4 });
-  Object.assign(b, { x: 33, z: 46.5 });
+  Object.assign(killer, { x: 34.5, z: 41, yaw: Math.PI * 3 / 4 });
+  Object.assign(b, { x: 33, z: 42.5 });
   attack(state, killer);
   assert.equal(b.hp, b.maxHp);
 });

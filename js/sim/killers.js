@@ -276,7 +276,7 @@ export function update(state, dt) {
   for (const killer of killers(state)) {
     if (isWeakened(state) && killer.cls === 'butcher') killer.abilityUntil = 0;
     if (killer.disguiseAs == null) continue;
-    if (state.time >= killer.disguiseUntil || isWeakened(state) ||
+    if (state.time >= killer.disguiseUntil || isStunned(state, killer) || isWeakened(state) ||
         killer.attackReadyAt > killer.disguiseAttackReadyAt) {
       endDisguise(state, killer);
     }

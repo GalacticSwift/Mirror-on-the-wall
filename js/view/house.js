@@ -276,6 +276,13 @@ export function flame(size = 0.34, color = 0xffb060) {
     map: glow(), color, blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
   }));
   s.scale.set(size, size * 1.5, 1);
+  // A glow that fills the view up close hides whatever it is meant to point out.
+  s.userData.glow = 1;
+  s.onBeforeRender = (_, __, camera) => {
+    const e = s.matrixWorld.elements, c = camera.matrixWorld.elements;
+    const d = Math.hypot(e[12] - c[12], e[13] - c[13], e[14] - c[14]);
+    s.material.opacity = s.userData.glow * Math.min(1, 0.3 + d * 0.16);
+  };
   return s;
 }
 

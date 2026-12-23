@@ -7,7 +7,7 @@ This prototype leaves out the exorcist system, so there is no possession and no 
 ## Match flow
 
 1. **Menu:** side, class, length (5, 10 or 30 minutes).
-2. **Placement phase**, with the match clock stopped. Killers walk the empty mansion and place their three body parts anywhere except the base. The phase ends when every killer has placed all three and any human killer is ready, or when time runs out. Unplaced parts are then placed at random. If no person plays a killer, the survivors get a 15 s briefing instead. Survivors cannot leave the base in this phase and killers cannot enter it. Survivors may already shop and take mirrors.
+2. **Placement phase**, with the match clock stopped. Killers walk the empty mansion and place their three body parts anywhere except the base. The phase ends when time runs out, or as soon as a human killer has placed all three and says they are ready. Anything still unplaced, including a bot partner's parts, is then placed at random. If no person plays a killer, the survivors get a 15 s briefing instead. Survivors cannot leave the base in this phase and killers cannot enter it. Survivors may already shop and take mirrors.
 3. **Match:** the clock runs.
 4. **Results.**
 

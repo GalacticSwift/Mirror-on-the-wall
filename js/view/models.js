@@ -1,6 +1,7 @@
 // Characters and objects, all built from simple shapes. Figures face local -z, like yaw = 0.
 import * as THREE from 'three';
 import { box, flame, doorModel } from './house.js';
+import { glassTexture } from './textures.js';
 
 const lam = (color, extra) => new THREE.MeshLambertMaterial({ color, ...extra });
 const glowing = (color) => new THREE.MeshBasicMaterial({ color, fog: false });
@@ -212,7 +213,7 @@ export function relicModel() {
   const f = flame(1, 0xffb84a);
   f.scale.set(1.1, 1.1, 1);
   f.position.y = 1.3;
-  f.material.opacity = 0.35;
+  f.userData.glow = 0.35;
   g.add(f);
   g.userData = { gem };
   return g;
@@ -232,7 +233,7 @@ export function altarModel() {
   put(box(2.1, 0.12, 1.2, M.blood), 0, 0.9, 0, g);
   for (const x of [-0.85, 0.85]) {
     put(cyl(0.05, 0.06, 0.35, M.dark), x, 1.13, 0, g);
-    const f = flame(0.6, 0xff3020);
+    const f = flame(0.34, 0xff3020);
     f.position.set(x, 1.45, 0);
     g.add(f);
   }
@@ -257,9 +258,9 @@ export function bookModel() {
   put(box(0.24, 0.05, 0.34, M.page), -0.13, 0.04, 0, b);
   put(box(0.24, 0.05, 0.34, M.page), 0.13, 0.04, 0, b);
   g.add(b);
-  const f = flame(1.0, 0xff2a18);
+  const f = flame(0.62, 0xff2a18);
   f.position.y = 1.3;
-  f.material.opacity = 0.5;
+  f.userData.glow = 0.4;
   g.add(f);
   g.userData = { halo: f };
   return g;
@@ -311,9 +312,28 @@ export function exitModel() {
 
 export const fakeDoorModel = () => doorModel({ fake: true });
 
+let glass = null;
+const heldGlass = () => (glass ??= new THREE.MeshBasicMaterial({ map: glassTexture(), fog: false, side: THREE.DoubleSide }));
+
 const HELD = {
-  shard: () => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.3, 4), M.silver); m.scale.z = 0.2; return m; },
-  standing: () => box(0.2, 0.32, 0.03, M.silver),
+  shard: () => {
+    // One broken pane, with a bright edge where it snapped.
+    const outline = [[-0.07, -0.13], [0.03, -0.17], [0.085, -0.03], [0.05, 0.12], [-0.01, 0.2], [-0.05, 0.07], [-0.095, 0.01]];
+    const shape = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
+    const pane = new THREE.ShapeGeometry(shape);
+    const uv = pane.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 5 + 0.5, uv.getY(i) * 2.6 + 0.45);
+    const m = new THREE.Mesh(pane, heldGlass());
+    m.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(shape.getPoints()), new THREE.LineBasicMaterial({ color: 0x7d97a4, fog: false })));
+    m.rotation.set(-0.15, 0.25, -0.2);
+    return m;
+  },
+  standing: () => {
+    const g = new THREE.Group();
+    g.add(box(0.24, 0.36, 0.02, M.brass));
+    put(new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.32), heldGlass()), 0, 0, 0.012, g);
+    return g;
+  },
   salt: () => cyl(0.05, 0.07, 0.13, M.page, 8),
   medkit: () => { const g = new THREE.Group(); g.add(box(0.2, 0.14, 0.09, M.page), box(0.09, 0.03, 0.1, M.blood), box(0.03, 0.09, 0.1, M.blood)); return g; },
   trap: () => { const t = trapModel(); t.scale.setScalar(0.3); return t; },
@@ -329,8 +349,26 @@ export function clawModel(cls) {
   const mat = cls === 'butcher' ? M.flesh : cls === 'phantom' ? M.shroud : cls === 'doppelganger' ? M.dark : M.pale;
   const arm = put(cyl(0.035, 0.05, 0.4, mat, 8), 0, -0.12, 0.14, g);
   arm.rotation.x = -0.9;
-  if (cls === 'butcher') put(box(0.02, 0.32, 0.2, M.steel), 0, 0.16, -0.08, g);
-  else for (let i = 0; i < 4; i++) put(cyl(0.012, 0.004, 0.2, cls === 'phantom' ? M.pale : mat, 5), -0.045 + i * 0.03, 0.1, -0.06, g).rotation.x = -0.4;
+  if (cls === 'butcher') {
+    put(box(0.075, 0.09, 0.08, mat), 0, 0.04, -0.03, g);
+    put(box(0.02, 0.32, 0.2, M.steel), 0, 0.16, -0.08, g);
+  } else {
+    // A long, bent hand: palm, then fingers of two joints ending in points.
+    put(sphere(0.052, mat, 0.95, 0.75, 1.1), 0, 0.035, -0.02, g);
+    for (let i = 0; i < 5; i++) {
+      const thumb = i === 4, finger = new THREE.Group();
+      finger.position.set(thumb ? -0.05 : -0.036 + i * 0.024, thumb ? 0.03 : 0.06, thumb ? -0.02 : -0.045);
+      finger.rotation.set(thumb ? -0.7 : -0.55 - (i % 2) * 0.12, 0, thumb ? 0.75 : (1.5 - i) * 0.13);
+      const length = thumb ? 0.09 : 0.115 + (i === 1 || i === 2 ? 0.02 : 0);
+      put(cyl(0.008, 0.011, length, mat, 6), 0, length / 2, 0, finger);
+      const tip = new THREE.Group();
+      tip.position.y = length;
+      tip.rotation.x = -0.85;
+      put(cyl(0.001, 0.008, length * 1.1, M.dark, 6), 0, length * 0.55, 0, tip);
+      finger.add(tip);
+      g.add(finger);
+    }
+  }
   return g;
 }
 

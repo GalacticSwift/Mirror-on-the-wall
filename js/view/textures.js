@@ -288,3 +288,24 @@ export function bookcaseTexture() {
   g.fillRect(w - 9, 0, 9, h);
   return finish(c);
 }
+
+/** Dark glass with a slanting streak of light, for mirrors too small to really reflect. */
+export function glassTexture() {
+  const [c, g] = canvas(64, 96);
+  const base = g.createLinearGradient(0, 0, 64, 96);
+  base.addColorStop(0, '#50636e');
+  base.addColorStop(0.45, '#1c262c');
+  base.addColorStop(1, '#2f3e47');
+  g.fillStyle = base;
+  g.fillRect(0, 0, 64, 96);
+  g.fillStyle = 'rgba(190,220,235,.32)';
+  for (const [x, w] of [[14, 9], [28, 3]]) {
+    g.beginPath();
+    g.moveTo(x + 24, 0);
+    g.lineTo(x + 24 + w, 0);
+    g.lineTo(x - 20 + w, 96);
+    g.lineTo(x - 20, 96);
+    g.fill();
+  }
+  return finish(c, false);
+}

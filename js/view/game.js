@@ -13,7 +13,7 @@ import { roomAt } from '../sim/map.js';
 import { buildZone, stirDoors, WALL_HEIGHT } from './house.js';
 import { MirrorView, LAYER } from './mirrorView.js';
 import { MapView } from './mapView.js';
-import { Hud, clock } from './hud.js';
+import { Hud, clock, didWin } from './hud.js';
 import * as models from './models.js';
 
 const EYE = { survivor: 1.62, killer: 1.95 };
@@ -233,6 +233,7 @@ export class Game {
         break;
       case 'down':
         cue('down', 0.35);
+        if (onMe) this.input.yaw = me.yaw; // purgatory has its own way in
         if (onMe || (mine && survivor)) say('You are in purgatory. Solve every puzzle to return.', 'bad');
         else say(`The ${who(survivor ? e.targetId || e.actorId : e.targetId || e.actorId)} fell in ${place()}`, survivor ? 'bad' : 'good');
         break;
@@ -310,7 +311,7 @@ export class Game {
         break;
       case 'puzzleWrong': if (mine) { sound.play('wrong'); this.puzzleUi.note(`Wrong. That cost ${CONFIG.purgatory.wrongPenalty} seconds, and the puzzle has changed.`, true); } break;
       case 'phase': if (e.phase === 'match') { sound.play('start'); say(survivor ? 'The doors open. They are inside.' : 'The hunt begins', survivor ? 'bad' : 'good'); } break;
-      case 'over': sound.play(s.result.winner === me.side ? 'win' : 'lose'); break;
+      case 'over': sound.play(didWin(s, me) ? 'win' : 'lose'); break;
       default:
     }
   }
@@ -523,8 +524,10 @@ export class Game {
       const hit = s.actors.some((a) => a.channel && a.channel.id === p.id);
       m.userData.body.scale.setScalar(1 + Math.sin(t * (hit ? 24 : 3)) * (hit ? 0.12 : 0.05));
     });
-    this.each('task', s.tasks.filter((k) => k.active), (k) => models.taskModel(k.kind), (m) => {
-      m.userData.flames.forEach((f, i) => f.scale.set(0.38 + Math.sin(t * 9 + i * 2) * 0.04, 0.6 + Math.sin(t * 11 + i) * 0.07, 1));
+    this.each('task', s.tasks.filter((k) => k.active), (k) => models.taskModel(k.kind), (m, k) => {
+      // Candle-sized beside you, but still a beacon from the far end of a corridor.
+      const far = 0.55 + 0.75 * Math.min(1, Math.hypot(k.x - who.x, k.z - who.z) / 12);
+      m.userData.flames.forEach((f, i) => f.scale.set((0.38 + Math.sin(t * 9 + i * 2) * 0.04) * far, (0.6 + Math.sin(t * 11 + i) * 0.07) * far, 1));
     });
     this.each('trap', s.traps.filter((k) => k.armed && (who.side === 'survivor')), () => models.trapModel());
     this.each('door', s.fakeDoors.filter((d) => !d.used), () => models.fakeDoorModel());
@@ -663,7 +666,7 @@ export class Game {
   preview() {
     const { state: s, me } = this;
     let pose = null, kind = '';
-    if (me.status === 'alive' && me.zone === 'mansion' && s.phase !== 'over') {
+    if (me.status === 'alive' && me.zone === 'mansion' && s.phase !== 'over' && !currentInteraction(s, me)) {
       const facing = { ...me, yaw: this.input.yaw };
       if (me.side === 'killer' && s.phase === 'placement' && this.unplaced().length) { kind = 'part'; pose = partPose(s, facing); }
       else if (me.side === 'survivor' && PLACEABLE.includes(me.selected) && me.items[me.selected] > 0) {
@@ -675,13 +678,16 @@ export class Game {
       this.ghostKind = kind;
       this.ghost.clear();
       if (kind) {
-        const mat = this.ghostMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide });
         const m = CONFIG.mirror[kind];
-        const shape = m ? new THREE.PlaneGeometry(m.width, m.height) : kind === 'fakeDoor' ? new THREE.PlaneGeometry(1.9, 2.4) : new THREE.CircleGeometry(0.5, 24);
-        const mesh = new THREE.Mesh(shape, mat);
-        if (m) mesh.position.y = kind === 'shard' ? 1.38 : 1.2;
-        else if (kind === 'fakeDoor') mesh.position.y = 1.2;
-        else { mesh.rotation.x = -Math.PI / 2; mesh.position.y = 0.03; }
+        const flat = !m && kind !== 'fakeDoor';
+        const shape = m ? new THREE.PlaneGeometry(m.width, m.height) : flat ? new THREE.CircleGeometry(0.5, 32) : new THREE.PlaneGeometry(1.9, 2.4);
+        const mat = (opacity) => new (opacity < 0.5 ? THREE.MeshBasicMaterial : THREE.LineBasicMaterial)({ transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, fog: false });
+        const mesh = new THREE.Mesh(shape, mat(0.015));
+        const edge = new THREE.LineSegments(new THREE.EdgesGeometry(shape), mat(0.9));
+        this.ghostMats = [mesh.material, edge.material];
+        mesh.add(edge);
+        if (flat) { mesh.rotation.x = -Math.PI / 2; mesh.position.y = 0.03; }
+        else mesh.position.y = kind === 'shard' ? 1.38 : 1.2;
         this.ghost.add(models.setLayer(mesh, LAYER.HAND));
       }
     }
@@ -689,7 +695,7 @@ export class Game {
     if (this.ghost.visible) {
       this.ghost.position.set(pose.x, 0, pose.z);
       this.ghost.rotation.y = (pose.yaw || 0) + Math.PI;
-      this.ghostMat.color.set(!pose.valid ? 0xff4030 : pose.links ? 0xc070ff : 0xa9e0ff);
+      for (const m of this.ghostMats) m.color.set(!pose.valid ? 0xff4030 : pose.links ? 0xc070ff : 0xa9e0ff);
     }
     return pose && { kind, ...pose };
   }
@@ -714,7 +720,9 @@ export class Game {
       if (!preview.valid) return { html: `<span class="no">${esc(preview.reason || 'Not here')}</span>`, progress: 0 };
       if (preview.links) return { html: '<span class="no">This faces another mirror. Killers could walk through.</span>', progress: 0 };
       const name = preview.kind === 'part' ? `Leave your ${CONFIG.killers[me.cls].parts[this.unplaced()[0]].name} here` : `Place the ${CONFIG.items[preview.kind].name.toLowerCase()}`;
-      return line('Click', name);
+      const prompt = line('Click', name);
+      if (Hud.canShop(s, me)) prompt.html += ' &nbsp; <kbd>B</kbd> Shop';
+      return prompt;
     }
     if (Hud.canShop(s, me)) return line('B', 'Shop and take mirrors');
     return null;
@@ -723,7 +731,7 @@ export class Game {
   banner(who) {
     const { state: s, me } = this;
     if (this.puzzleUi.open) return '';
-    if (s.phase === 'over') return s.result.winner === me.side ? 'It is over. You won.' : 'It is over.';
+    if (s.phase === 'over') return didWin(s, me) ? 'It is over. You won.' : 'It is over.';
     if (me.status === 'dead') return `Following the ${CONFIG.survivors[who.cls]?.name || ''}<small>You died for good. Click to switch.</small>`;
     if (me.status === 'purgatory') {
       const left = me.purgatory.puzzles.filter((p) => !p.solved).length;
@@ -749,7 +757,7 @@ export class Game {
       const behind = v.z > 1;
       let nx = behind ? -v.x : v.x, ny = behind ? -0.85 : -v.y;
       nx = Math.max(-0.92, Math.min(0.92, behind ? Math.sign(nx || 1) * 0.92 : nx));
-      ny = Math.max(-0.8, Math.min(0.72, ny));
+      ny = Math.max(Math.abs(nx) > 0.42 ? -0.36 : -0.62, Math.min(0.56, ny));
       list.push({ id, text, colour, ring, x: (nx * 0.5 + 0.5) * innerWidth, y: (ny * 0.5 + 0.5) * innerHeight });
     };
     const metres = (x, z) => `${Math.round(Math.hypot(x - me.x, z - me.z))} m`;
@@ -765,7 +773,7 @@ export class Game {
     } else {
       if (me.partHint && me.partHint.until > s.time) {
         const p = s.parts.find((q) => q.id === me.partHint.partId);
-        if (p) pin('hint', p.x, p.z, 0.8, `Flesh, ${metres(p.x, p.z)}`, '#ff8c84');
+        if (p && !p.destroyed) pin('hint', p.x, p.z, 0.8, `Flesh, ${metres(p.x, p.z)}`, '#ff8c84');
       }
       if (s.relic.where === 'dropped') pin('relic', s.relic.x, s.relic.z, 0.8, `Relic, ${metres(s.relic.x, s.relic.z)}`, '#ffd98a');
       const duo = s.tasks.find((k) => k.active && k.kind === 'duo' && k.helpers.length && !k.helpers.includes(me.id));

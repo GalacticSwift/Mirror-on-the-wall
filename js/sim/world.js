@@ -42,9 +42,9 @@ export function createMatch(options = {}) {
   return state;
 }
 
-function missingParts(state) {
+function missingParts(state, owners = killers(state)) {
   const missing = [];
-  for (const killer of killers(state)) {
+  for (const killer of owners) {
     for (const type of Object.keys(CONFIG.killers[killer.cls].parts)) {
       if (!state.parts.some(p => p.ownerId === killer.id && p.type === type)) missing.push({ killer, type });
     }
@@ -91,13 +91,18 @@ function endPlacement(state) {
   emit(state, { type: 'phase', phase: state.phase });
 }
 
+// The player decides when to begin. Whatever their partner has not hidden is placed for them.
+function playerIsReady(state) {
+  return state.placementReady && !missingParts(state, [getActor(state, state.playerId)]).length;
+}
+
 function advance(state, commands, dt) {
   state.time += dt;
   if (state.phase === 'placement') {
     const human = getActor(state, state.playerId);
     if (human?.side === 'killer' && commands[human.id]?.ready === true) state.placementReady = true;
     const excess = state.time - state.placementEndsAt;
-    if (excess < -EPSILON && !(state.placementReady && !missingParts(state).length)) return;
+    if (excess < -EPSILON && !playerIsReady(state)) return;
     endPlacement(state);
     dt = excess > EPSILON ? excess : 0;
   }
@@ -257,7 +262,7 @@ export function step(state, commands = {}, dt = CONFIG.step) {
   state.events.length = 0;
   advance(state, commands ?? {}, dt);
   for (const actor of state.actors) applyCommand(state, actor, commands?.[actor.id] ?? {}, dt);
-  if (state.phase === 'placement' && state.placementReady && !missingParts(state).length) endPlacement(state);
+  if (state.phase === 'placement' && playerIsReady(state)) endPlacement(state);
   updateRules(state, dt);
   checkWinner(state);
 }

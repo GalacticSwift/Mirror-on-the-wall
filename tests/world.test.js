@@ -104,6 +104,17 @@ test('only a human killer can signal ready, and the signal waits for the last pa
   assert.equal(bots.phase, 'placement');
 });
 
+test('a ready player starts the hunt without waiting for their partner to finish hiding', () => {
+  const state = createMatch({ player, killers: ['butcher', player.cls] });
+  putParts(state);
+  state.parts = state.parts.filter(p => p.ownerId === state.playerId);
+  assert.equal(state.parts.length, 3);
+  step(state, { [state.playerId]: { ready: true } });
+  assert.equal(state.phase, 'match');
+  assert.equal(state.parts.length, 6);
+  assert.ok(state.parts.every(p => !inBase(state.map, p.x, p.z)));
+});
+
 test('walking, sprinting and hit boosts use the actor frame without a diagonal bonus or actor collisions', () => {
   const state = playing();
   const [s, other] = state.actors;

@@ -5,6 +5,8 @@ import { inBase } from '../sim/map.js';
 import { getActor, isStunned, isRooted, isWeakened } from '../sim/state.js';
 
 const $ = (id) => document.getElementById(id);
+/** The back end names the winning team in the plural. */
+export const didWin = (state, me) => state.result?.winner === `${me.side}s`;
 export const clock = (s) => {
   const t = Math.max(0, Math.ceil(s));
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
@@ -212,8 +214,8 @@ export class Hud {
   // --- results --------------------------------------------------------------
 
   results(state, me) {
-    const { winner, reason } = state.result;
-    const won = winner === me.side;
+    const { reason } = state.result;
+    const won = didWin(state, me);
     $('result-title').textContent = won ? 'You won' : 'You lost';
     $('result-reason').textContent = {
       time: 'The clock ran out and the relic never left the house.',
